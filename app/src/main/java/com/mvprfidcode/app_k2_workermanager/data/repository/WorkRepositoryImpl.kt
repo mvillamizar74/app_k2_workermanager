@@ -1,6 +1,5 @@
 package com.mvprfidcode.app_k2_workermanager.data.repository
 
-import android.content.Context
 import androidx.lifecycle.LiveData
 import androidx.work.BackoffPolicy
 import androidx.work.Constraints
@@ -16,6 +15,7 @@ import com.mvprfidcode.app_k2_workermanager.data.worker.MaintenanceWorker
 import com.mvprfidcode.app_k2_workermanager.data.worker.OnDemandWorker
 import com.mvprfidcode.app_k2_workermanager.data.worker.ProcessDataWorker
 import com.mvprfidcode.app_k2_workermanager.domain.repository.WorkRepository
+import kotlinx.coroutines.flow.Flow
 import java.util.concurrent.TimeUnit
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -25,8 +25,8 @@ class WorkRepositoryImpl @Inject constructor(
     private val workManager: WorkManager
 ) : WorkRepository {
 
-    override fun getWorkInfosByTag(tag: String): LiveData<List<WorkInfo>> {
-        return workManager.getWorkInfosByTagLiveData(tag)
+    override fun getWorkInfosByTag(tag: String): Flow<List<WorkInfo>> {
+        return workManager.getWorkInfosByTagFlow(tag)
     }
 
     override fun enqueueSequentialWork() {

@@ -7,6 +7,10 @@ import android.view.ViewGroup
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.activityViewModels
 import androidx.navigation.fragment.findNavController
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.repeatOnLifecycle
+import kotlinx.coroutines.launch
 import com.mvprfidcode.app_k2_workermanager.R
 import com.mvprfidcode.app_k2_workermanager.databinding.FragmentMainBinding
 import com.mvprfidcode.app_k2_workermanager.ui.viewmodel.SharedWorkViewModel
@@ -56,32 +60,41 @@ class MainFragment : Fragment() {
             viewModel.clearLogs()
         }
 
-        viewModel.logs.observe(viewLifecycleOwner) { logs ->
-            binding.textLogs.text = logs
-        }
-
-        // Observe Work Status for UI feedback
-        viewModel.getWorkInfosByTag("sequential_work").observe(viewLifecycleOwner) { workInfos ->
-            workInfos.forEach { info ->
-                viewModel.addWorkLog(info.id, "Sequential", info.state.name)
-            }
-        }
-
-        viewModel.getWorkInfosByTag("parallel_work").observe(viewLifecycleOwner) { workInfos ->
-            workInfos.forEach { info ->
-                viewModel.addWorkLog(info.id, "Parallel", info.state.name)
-            }
-        }
-
-        viewModel.getWorkInfosByTag("periodic_maintenance").observe(viewLifecycleOwner) { workInfos ->
-            workInfos.forEach { info ->
-                viewModel.addWorkLog(info.id, "Periodic", info.state.name)
-            }
-        }
-
-        viewModel.getWorkInfosByTag("on_demand_work").observe(viewLifecycleOwner) { workInfos ->
-            workInfos.forEach { info ->
-                viewModel.addWorkLog(info.id, "On-Demand", info.state.name)
+        viewLifecycleOwner.lifecycleScope.launch {
+            viewLifecycleOwner.lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
+                launch {
+                    viewModel.logs.collect { logs ->
+                        binding.textLogs.text = logs
+                    }
+                }
+                launch {
+                    viewModel.getWorkInfosByTag("sequential_work").collect { workInfos ->
+                        workInfos.forEach { info ->
+                            viewModel.addWorkLog(info.id, "Sequential", info.state.name)
+                        }
+                    }
+                }
+                launch {
+                    viewModel.getWorkInfosByTag("parallel_work").collect { workInfos ->
+                        workInfos.forEach { info ->
+                            viewModel.addWorkLog(info.id, "Parallel", info.state.name)
+                        }
+                    }
+                }
+                launch {
+                    viewModel.getWorkInfosByTag("periodic_maintenance").collect { workInfos ->
+                        workInfos.forEach { info ->
+                            viewModel.addWorkLog(info.id, "Periodic", info.state.name)
+                        }
+                    }
+                }
+                launch {
+                    viewModel.getWorkInfosByTag("on_demand_work").collect { workInfos ->
+                        workInfos.forEach { info ->
+                            viewModel.addWorkLog(info.id, "On-Demand", info.state.name)
+                        }
+                    }
+                }
             }
         }
     }

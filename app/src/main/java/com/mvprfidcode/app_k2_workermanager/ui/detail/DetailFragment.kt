@@ -7,9 +7,12 @@ import android.view.ViewGroup
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.activityViewModels
 import androidx.work.WorkInfo
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.repeatOnLifecycle
+import kotlinx.coroutines.launch
 import com.mvprfidcode.app_k2_workermanager.databinding.FragmentDetailBinding
 import com.mvprfidcode.app_k2_workermanager.ui.viewmodel.SharedWorkViewModel
-import dagger.hilt.android.EntryPointAccessors
 import dagger.hilt.android.AndroidEntryPoint
 
 @AndroidEntryPoint
@@ -32,21 +35,13 @@ class DetailFragment : Fragment() {
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
 
-        // Observe all work to show a count of active workers
-        viewModel.getWorkInfosByTag("sequential_work").observe(viewLifecycleOwner) { updateActiveCount() }
-        viewModel.getWorkInfosByTag("parallel_work").observe(viewLifecycleOwner) { updateActiveCount() }
-        viewModel.getWorkInfosByTag("periodic_maintenance").observe(viewLifecycleOwner) { updateActiveCount() }
-        viewModel.getWorkInfosByTag("on_demand_work").observe(viewLifecycleOwner) { updateActiveCount() }
-    }
-
-    private fun updateActiveCount() {
-        val seq = viewModel.getWorkInfosByTag("sequential_work").value ?: emptyList()
-        val par = viewModel.getWorkInfosByTag("parallel_work").value ?: emptyList()
-        val per = viewModel.getWorkInfosByTag("periodic_maintenance").value ?: emptyList()
-        val ond = viewModel.getWorkInfosByTag("on_demand_work").value ?: emptyList()
-
-        val activeCount = (seq + par + per + ond).count { it.state == WorkInfo.State.RUNNING || it.state == WorkInfo.State.ENQUEUED }
-        binding.textStatus.text = "Active/Enqueued Work Count: $activeCount"
+        viewLifecycleOwner.lifecycleScope.launch {
+            viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
+                viewModel.activeWorkCount.collect { count ->
+                    binding.textStatus.text = "Active/Enqueued Work Count: $count"
+                }
+            }
+        }
     }
 
     override fun onDestroyView() {

@@ -1,11 +1,14 @@
 package com.mvprfidcode.app_k2_workermanager.ui.viewmodel
 
-import androidx.lifecycle.LiveData
-import androidx.lifecycle.MutableLiveData
 import androidx.lifecycle.ViewModel
 import androidx.work.WorkInfo
 import com.mvprfidcode.app_k2_workermanager.domain.usecase.*
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
 import javax.inject.Inject
 
 @HiltViewModel
@@ -17,14 +20,13 @@ class SharedWorkViewModel @Inject constructor(
     private val triggerOnDemandWorkUseCase: TriggerOnDemandWorkUseCase
 ) : ViewModel() {
 
-    private val _logs = MutableLiveData<String>("")
-    val logs: LiveData<String> get() = _logs
+    private val _logs = MutableStateFlow<String>("")
+    val logs: StateFlow<String> = _logs.asStateFlow()
 
     private val loggedWorkStates = mutableMapOf<java.util.UUID, String>()
 
     fun addLog(message: String) {
-        val currentLogs = _logs.value ?: ""
-        _logs.value = "$currentLogs\n$message"
+        _logs.value = "${_logs.value}\n$message"
     }
 
     fun addWorkLog(id: java.util.UUID, tag: String, state: String) {
@@ -40,8 +42,19 @@ class SharedWorkViewModel @Inject constructor(
         loggedWorkStates.clear()
     }
 
-    fun getWorkInfosByTag(tag: String): LiveData<List<WorkInfo>> {
+    fun getWorkInfosByTag(tag: String): Flow<List<WorkInfo>> {
         return getWorkInfosUseCase(tag)
+    }
+
+    val activeWorkCount: Flow<Int> = combine(
+        getWorkInfosByTag("sequential_work"),
+        getWorkInfosByTag("parallel_work"),
+        getWorkInfosByTag("periodic_maintenance"),
+        getWorkInfosByTag("on_demand_work")
+    ) { seq, par, per, ond ->
+        (seq + par + per + ond).count { 
+            it.state == WorkInfo.State.RUNNING || it.state == WorkInfo.State.ENQUEUED 
+        }
     }
 
     fun startSequentialWork() {
